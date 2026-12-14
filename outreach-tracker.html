@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketer Outreach Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one scannable table on desktop, one card per person on a phone; the Update dropdown is the working column. */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #17202a;
+  --muted: #5b6776;
+  --line: #dde2e8;
+  --accent: #0b6e6e;
+  --accent-soft: #e2f1f0;
+  --st-none-bg: #eef1f4;   --st-none-fg: #44505e;
+  --st-sent-bg: #e1ecfb;   --st-sent-fg: #1d4f91;
+  --st-good-bg: #dff3e4;   --st-good-fg: #1b6b3a;
+  --st-off-bg:  #e7e7ea;   --st-off-fg:  #6a6a73;
+  --warn-bg: #fff3d6; --warn-fg: #7a5200;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "DM Serif Display", Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101519; --surface: #172027; --ink: #e8edf1; --muted: #9aa7b4; --line: #2a3640;
+    --accent: #5cc4c0; --accent-soft: #19393a;
+    --st-none-bg: #232d36; --st-none-fg: #b4bfca;
+    --st-sent-bg: #1c3250; --st-sent-fg: #9cc4f5;
+    --st-good-bg: #1a3a27; --st-good-fg: #8fdba9;
+    --st-off-bg: #262a2f;  --st-off-fg: #8b929a;
+    --warn-bg: #3b2f12; --warn-fg: #f0cf84;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101519; --surface: #172027; --ink: #e8edf1; --muted: #9aa7b4; --line: #2a3640;
+  --accent: #5cc4c0; --accent-soft: #19393a;
+  --st-none-bg: #232d36; --st-none-fg: #b4bfca;
+  --st-sent-bg: #1c3250; --st-sent-fg: #9cc4f5;
+  --st-good-bg: #1a3a27; --st-good-fg: #8fdba9;
+  --st-off-bg: #262a2f;  --st-off-fg: #8b929a;
+  --warn-bg: #3b2f12; --warn-fg: #f0cf84;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 56px; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.15; margin: 0 0 6px; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); max-width: 70ch; }
+.top { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 18px; }
+.count { font-variant-numeric: tabular-nums; text-align: right; }
+.count b { font-size: 34px; font-weight: 600; color: var(--accent); line-height: 1; }
+.count span { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chip { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sync { font-size: 13px; color: var(--muted); margin: 0 0 12px; min-height: 20px; }
+.sync[data-kind="warn"] { background: var(--warn-bg); color: var(--warn-fg); padding: 8px 12px; border-radius: 8px; }
+.table { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.row { display: grid; align-items: start; gap: 4px 14px; padding: 14px 16px; border-top: 1px solid var(--line);
+  grid-template-columns: 28px minmax(0, 2.4fr) minmax(0, 1.1fr) 56px 72px 176px minmax(0, 1.5fr);
+  grid-template-areas: "n who co conn fol upd note"; }
+.row.head { border-top: 0; background: var(--bg); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; padding-top: 10px; padding-bottom: 10px; }
+.row[hidden] { display: none; }
+.n { grid-area: n; color: var(--muted); font-variant-numeric: tabular-nums; }
+.who { grid-area: who; min-width: 0; }
+.co { grid-area: co; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.conn { grid-area: conn; }
+.fol { grid-area: fol; font-variant-numeric: tabular-nums; text-align: right; }
+.upd { grid-area: upd; }
+.note { grid-area: note; }
+.name { font-weight: 600; color: var(--accent); text-decoration: none; }
+.name:hover { text-decoration: underline; }
+.role { margin-top: 1px; }
+.why { margin-top: 3px; color: var(--muted); font-size: 13px; }
+.deg { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+.deg.d2 { background: var(--st-none-bg); color: var(--st-none-fg); }
+select, input[type="text"] { width: 100%; font: inherit; font-size: 14px; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--surface); }
+select { font-weight: 600; cursor: pointer; padding-right: 8px; }
+select[data-status="Not yet"] { background: var(--st-none-bg); color: var(--st-none-fg); }
+select[data-status="Reached out"] { background: var(--st-sent-bg); color: var(--st-sent-fg); }
+select[data-status="Replied"], select[data-status="Call booked"] { background: var(--st-good-bg); color: var(--st-good-fg); }
+select[data-status="Not interested"] { background: var(--st-off-bg); color: var(--st-off-fg); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); border-top: 1px solid var(--line); }
+.foot { margin-top: 16px; font-size: 12px; color: var(--muted); max-width: 90ch; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lab { display: none; }
+@media (max-width: 900px) {
+  .row.head { display: none; }
+  .row { grid-template-columns: 1fr 1fr; grid-template-areas: "who who" "co conn" "fol fol" "upd upd" "note note"; padding: 14px 16px 16px; gap: 8px 12px; }
+  .n { display: none; }
+  .conn { text-align: right; }
+  .fol { text-align: left; color: var(--muted); font-size: 13px; }
+  .fol::after { content: " followers"; }
+  .fol[data-na="1"]::after { content: ""; }
+  .count { text-align: left; }
+}
+@media (prefers-reduced-motion: no-preference) { select, .chip { transition: background-color .15s, color .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Marketer Outreach Tracker</h1>
+<p class="sub">Choose a status after each conversation.</p>
+    </div>
+    <div class="count" aria-live="polite"><b id="contacted">0</b><span id="of">of 1 contacted</span></div>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+  <p class="sync" id="sync" data-kind="">Loading saved updates...</p>
+  <div class="table" id="table">
+    <div class="row head" aria-hidden="true">
+      <div class="n">#</div><div class="who">Person</div><div class="co">Company</div><div class="conn">Link</div><div class="fol" style="text-align:right">Followers</div><div class="upd">Update</div><div class="note">Notes</div>
+    </div>
+    <div id="rows"></div>
+    <div class="empty" id="empty" hidden>Nobody has this status yet.</div>
+  </div>
+<p class="foot">Example data. Keep your working copy private.</p>
+</div>
+<script>
+const STATUSES = ["Not yet", "Reached out", "Replied", "Call booked", "Not interested"];
+const CONTACTED = ["Reached out", "Replied", "Call booked"];
+const DATA = [["Example Contact","sample-contact","Example","Marketing","2nd","n/a","Demo"]];
+const state = {};      // slug -> {status, note}
+const pending = {};    // slug -> writes in flight
+const queue = {};      // slug -> promise chain, one write at a time per document
+const els = {};        // slug -> {row, sel, note}
+let coll = null;
+let filter = "";
+
+const $ = (id) => document.getElementById(id);
+function setSync(kind, text) { const s = $("sync"); s.dataset.kind = kind; s.textContent = text; }
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function build() {
+  const rows = $("rows");
+  DATA.forEach((d, i) => {
+    const [name, slug, company, role, deg, fol, why] = d;
+    state[slug] = { status: "Not yet", note: "" };
+    const row = el("div", "row");
+    row.append(el("div", "n", String(i + 1)));
+    const who = el("div", "who");
+    const a = el("a", "name", name);
+    a.href = "https://www.linkedin.com/in/" + slug + "/"; a.target = "_blank"; a.rel = "noopener";
+    who.append(a, el("div", "role", role), el("div", "why", why));
+    row.append(who, el("div", "co", company));
+    const conn = el("div", "conn"); conn.append(el("span", "deg " + (deg === "1st" ? "d1" : "d2"), deg));
+    row.append(conn);
+    const f = el("div", "fol", fol || "n/a"); if (!fol) f.dataset.na = "1";
+    row.append(f);
+    const upd = el("div", "upd");
+    const lab = el("label", "sr", "Update for " + name); lab.htmlFor = "s-" + slug;
+    const sel = document.createElement("select"); sel.id = "s-" + slug;
+    STATUSES.forEach((s) => { const o = el("option", null, s); o.value = s; sel.append(o); });
+    sel.dataset.status = "Not yet";
+    upd.append(lab, sel);
+    const note = el("div", "note");
+    const nl = el("label", "sr", "Note for " + name); nl.htmlFor = "n-" + slug;
+    const inp = document.createElement("input"); inp.type = "text"; inp.id = "n-" + slug; inp.placeholder = "Add a note"; inp.maxLength = 500;
+    note.append(nl, inp);
+    row.append(upd, note);
+    rows.append(row);
+    els[slug] = { row, sel, inp };
+    sel.addEventListener("change", () => { state[slug].status = sel.value; sel.dataset.status = sel.value; persist(slug); refresh(); });
+    inp.addEventListener("change", () => { state[slug].note = inp.value; persist(slug); });
+  });
+  const chips = $("chips");
+  [["", "All"]].concat(STATUSES.map((s) => [s, s])).forEach(([val, label]) => {
+    const b = el("button", "chip"); b.type = "button"; b.dataset.val = val; b.setAttribute("aria-pressed", val === filter ? "true" : "false");
+    b.addEventListener("click", () => { filter = val; refresh(); });
+    chips.append(b);
+  });
+  refresh();
+}
+
+function refresh() {
+  const counts = {}; STATUSES.forEach((s) => counts[s] = 0);
+  DATA.forEach((d) => { counts[state[d[1]].status]++; });
+  document.querySelectorAll(".chip").forEach((b) => {
+    const v = b.dataset.val;
+    b.textContent = (v || "All") + " " + (v ? counts[v] : DATA.length);
+    b.setAttribute("aria-pressed", v === filter ? "true" : "false");
+  });
+  let shown = 0;
+  DATA.forEach((d) => { const r = els[d[1]].row; const hide = filter && state[d[1]].status !== filter; r.hidden = !!hide; if (!hide) shown++; });
+  $("empty").hidden = shown !== 0;
+  const c = CONTACTED.reduce((n, s) => n + counts[s], 0);
+  $("contacted").textContent = c;
+  $("of").textContent = "of " + DATA.length + " contacted";
+}
+
+function persist(slug) {
+  if (!coll) return;
+  pending[slug] = (pending[slug] || 0) + 1;
+  setSync("", "Saving...");
+  queue[slug] = (queue[slug] || Promise.resolve())
+    .then(() => coll.doc(slug).set({ status: state[slug].status, note: state[slug].note }))
+    .then(() => { if (pending[slug] === 1) setSync("", "All changes saved"); },
+          () => setSync("warn", "That change could not be saved. Check your connection and try again."))
+    .finally(() => { pending[slug]--; });
+}
+
+function apply(slug, v) {
+  if (pending[slug] > 0) return;
+  const status = STATUSES.indexOf(v && v.status) >= 0 ? v.status : "Not yet";
+  const note = v && typeof v.note === "string" ? v.note : "";
+  state[slug] = { status, note };
+  const e = els[slug];
+  e.sel.value = status; e.sel.dataset.status = status;
+  if (document.activeElement !== e.inp) e.inp.value = note;
+}
+
+(async function init() {
+  build();
+  const timer = setTimeout(() => setSync("warn", "Saved updates are taking a while to load and may be out of date."), 10000);
+  let db = null;
+  try { db = (window.claude && window.claude.use) ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); setSync("warn", "Updates are not saved in this view. Open the page on claude.ai to keep them."); return; }
+  coll = db.collection("outreach");
+  coll.onSnapshot((snap) => {
+    const seen = {};
+    snap.docs.forEach((d) => { seen[d.id] = d.data(); });
+    DATA.forEach((d) => apply(d[1], seen[d[1]]));
+    refresh();
+    if (!snap.metadata.fromCache) { clearTimeout(timer); setSync("", "Updates save automatically."); }
+  }, () => { clearTimeout(timer); setSync("warn", "Saved updates could not be loaded. Changes in this view may not be kept."); });
+})();
+</script>
+</body>
+</html>
